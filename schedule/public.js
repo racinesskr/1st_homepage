@@ -282,7 +282,10 @@ function createScheduleView(root) {
 const renderSchedule = createScheduleView(document);
 
 async function loadSchedule() {
-  const response = await fetch('/api/schedule', { cache: 'no-store' });
+  const requestedMonth = new URLSearchParams(window.location.search).get('month');
+  const month = requestedMonth === '2026-11' ? requestedMonth : '2026-12';
+  document.querySelector(`[data-month="${month}"]`).setAttribute('aria-current', 'page');
+  const response = await fetch('/api/schedule?month=' + month, { cache: 'no-store' });
   if (!response.ok) throw new Error('Schedule unavailable');
   renderSchedule(await response.json());
 }
@@ -291,3 +294,4 @@ loadSchedule().catch(() => {
   document.querySelector('#schedule-status').textContent =
     '시간표를 불러오지 못했습니다. 잠시 후 다시 시도하거나 센터에 문의해 주세요.';
 });
+

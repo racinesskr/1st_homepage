@@ -55,6 +55,7 @@ tr>:first-child{position:sticky;left:0;width:86px;background:#f6eee9;font-size:1
 .button:hover{background:var(--dark)}
 .secondary{background:white;color:var(--dark);border-color:#d8b5bf}
 .secondary:hover{background:#f9edf0}
+[data-month][aria-current="page"]{background:var(--dark);border-color:var(--dark);color:white}
 button:disabled{opacity:.65;cursor:wait}
 .form-panel{padding:20px;background:white;border:1px solid var(--line);border-radius:8px}
 .form-panel label{display:grid;gap:4px;font-size:14px;font-weight:700}
@@ -140,3 +141,4 @@ input,select{width:100%;min-width:0;border:1px solid #bdaeb4;border-radius:4px;p
   border: 0;
   border-radius: 0;
 }
+

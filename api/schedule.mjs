@@ -2,6 +2,8 @@ import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'no
 import { promisify } from 'node:util';
 import { BlobNotFoundError, BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
 import { novemberRows, novemberTitle } from '../schedule/november-reference.js';
+import novemberSnapshot from '../schedule/november-2026.json' with { type: 'json' };
+import decemberSnapshot from '../schedule/december-2026.json' with { type: 'json' };
 
 const pathname = 'schedule/weekly-current.json';
 const previousPathname = 'schedule/weekly.json';
@@ -148,7 +150,16 @@ async function handler(request) {
   const url = new URL(request.url);
   try {
     if (request.method === 'GET' && !url.searchParams.has('edit')) {
-      const { rows, title, updatedAt } = await readSchedule();
+      const requestedMonth = url.searchParams.get('month');
+      const snapshots = { '2026-11': novemberSnapshot, '2026-12': decemberSnapshot };
+      if (requestedMonth !== null && !Object.hasOwn(snapshots, requestedMonth)) {
+        return json({ error: '지원하지 않는 시간표 월입니다.' }, 400);
+      }
+      const published = await readSchedule();
+      const publishedMonth = published.title.match(/^(?:2026년\s*)?(11|12)월(?:\s|$)/)?.[1];
+      const usePublished = requestedMonth === null ||
+        (published.updatedAt && requestedMonth === '2026-' + publishedMonth);
+      const { rows, title, updatedAt } = usePublished ? published : snapshots[requestedMonth];
       const publicRows = rows.map(({ day, start, end, subject, grade, name }) => ({
         day, start, end, subject, grade, name
       }));
@@ -214,3 +225,4 @@ async function handler(request) {
 }
 
 export default { fetch: handler };
+
