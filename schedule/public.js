@@ -287,11 +287,18 @@ async function loadSchedule() {
   document.querySelector(`[data-month="${month}"]`).setAttribute('aria-current', 'page');
   const response = await fetch('/api/schedule?month=' + month, { cache: 'no-store' });
   if (!response.ok) throw new Error('Schedule unavailable');
-  renderSchedule(await response.json());
+  const schedule = await response.json();
+  if (month === '2026-12') {
+    schedule.rows = schedule.rows.map(row => ({
+      ...row,
+      end: '',
+      grade: row.grade === '대상 학년 문의' ? '' : row.grade
+    }));
+  }
+  renderSchedule(schedule);
 }
 
 loadSchedule().catch(() => {
   document.querySelector('#schedule-status').textContent =
     '시간표를 불러오지 못했습니다. 잠시 후 다시 시도하거나 센터에 문의해 주세요.';
 });
-
