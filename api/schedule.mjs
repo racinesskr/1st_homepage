@@ -25,6 +25,15 @@ function selectMonth(schedule, requestedMonth) {
   return { month, availableMonths, schedule: months[month] };
 }
 
+function currentSeoulMonth(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit'
+  }).formatToParts(date);
+  const year = parts.find(part => part.type === 'year').value;
+  const month = parts.find(part => part.type === 'month').value;
+  return year + '-' + month;
+}
+
 const pathname = 'schedule/weekly-current.json';
 const previousPathname = 'schedule/weekly.json';
 const credentialsPath = 'schedule/admin.json';
@@ -174,13 +183,19 @@ async function handler(request) {
       return json({ error: '연도와 월을 확인해 주세요.' }, 400);
     }
     if (request.method === 'GET' && !url.searchParams.has('edit')) {
-      const selected = selectMonth(await readSchedule(), requestedMonth);
-      if (!selected.schedule) return json({ error: '공개된 시간표가 없습니다.' }, 404);
-      const { rows, title, updatedAt } = selected.schedule;
+      const currentMonth = currentSeoulMonth();
+      const selected = selectMonth(await readSchedule(), requestedMonth ?? currentMonth);
+      if (!selected.schedule && selected.month !== currentMonth) {
+        return json({ error: '공개된 시간표가 없습니다.' }, 404);
+      }
+      const [year, monthNumber] = selected.month.split('-');
+      const { rows, title, updatedAt } = selected.schedule ?? {
+        rows: [], title: `${year}년 ${Number(monthNumber)}월 수업 시간표`, updatedAt: null
+      };
       const publicRows = rows.map(({ day, start, end, subject, grade, name }) => ({
         day, start, end, subject, grade, name
       }));
-      return json({ rows: publicRows, title, updatedAt, month: selected.month, availableMonths: selected.availableMonths });
+      return json({ rows: publicRows, title, updatedAt, month: selected.month, availableMonths: selected.availableMonths, currentMonth });
     }
 
     if (request.method !== 'GET' && request.method !== 'POST' && request.method !== 'PUT') {
