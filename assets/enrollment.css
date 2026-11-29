@@ -1,0 +1,18 @@
+.enrollment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-block: 24px;
+}
+.enrollment h2 { margin: 0 0 8px; font-size: clamp(23px, 3vw, 30px); }
+.enrollment p { margin: 0; color: #675d65; font-size: 14px; }
+.enrollment .enrollment-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 560px; justify-content: flex-end; }
+.enrollment .button { padding: 10px 16px; font-size: 14px; white-space: nowrap; }
+@media (max-width: 900px) {
+  .enrollment { flex-direction: column; align-items: flex-start; gap: 16px; padding-block: 22px; }
+  .enrollment .enrollment-actions { width: 100%; justify-content: flex-start; }
+}
+
+.enrollment .secondary { background: white; color: #871029; border-color: #d8b5bf; }
+.enrollment .secondary:hover { background: #f9edf0; }

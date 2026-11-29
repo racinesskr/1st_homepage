@@ -209,6 +209,12 @@ function createScheduleView(root) {
   const gradeSelect = root.querySelector('#schedule-grade');
   const updated = root.querySelector('#updated');
   const dayRows = root.querySelector('#schedule-rows');
+  const mobileRows = root.querySelector('#mobile-day-rows');
+  const dayButtons = [...root.querySelectorAll('#schedule-days button')];
+  const mobileHeading = root.querySelector('#mobile-day-heading');
+  const mobileEmpty = root.querySelector('#mobile-day-empty');
+  const mobileTable = root.querySelector('#mobile-day-table');
+  let selectedDay = 1;
   const saturdayRows = root.querySelector('#saturday-rows');
   const weekdaySchedule = root.querySelector('#weekday-schedule');
   const saturdaySchedule = root.querySelector('#saturday-schedule');
@@ -224,8 +230,27 @@ function createScheduleView(root) {
     for (const [view, panel] of panels) panel.hidden = views.hidden || view !== selected;
     const emptyDay = selected === 'day' && !dayRows.rows.length && !saturdayRows.rows.length;
     status.textContent = views.hidden ? '공개된 시간표가 아직 없습니다. 수업 시간은 센터로 문의해 주세요.' :
-      emptyDay ? (subjectSelect.value ? '선택한 과목의 월~토 수업이 없습니다.' : '공개된 월~토 수업이 없습니다.') : '휴대폰에서는 표를 좌우로 밀어 볼 수 있습니다.';
+      emptyDay ? (subjectSelect.value ? '선택한 과목의 월~토 수업이 없습니다.' : '공개된 월~토 수업이 없습니다.') : selected === 'grade' ? '휴대폰에서는 표를 좌우로 밀어 볼 수 있습니다.' : '휴대폰에서는 요일을 선택해 수업을 확인하세요.';
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.scheduleView === selected));
+  }
+
+  for (const button of dayButtons) {
+    button.addEventListener('click', () => {
+      selectedDay = Number(button.dataset.day);
+      renderMobileDay();
+    });
+  }
+
+  function renderMobileDay() {
+    const subject = subjectSelect.value;
+    const visible = subject ? scheduleRows.filter(row => subjectColumn(row.subject) === subject) : scheduleRows;
+    renderByDay(visible, mobileRows, selectedDay, selectedDay);
+    mobileHeading.textContent = weekdays[selectedDay - 1] + '요일 수업 시간표';
+    mobileEmpty.hidden = !!mobileRows.rows.length;
+    mobileTable.hidden = !mobileRows.rows.length;
+    for (const button of dayButtons) {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.day) === selectedDay));
+    }
   }
 
   for (const button of buttons) {
@@ -242,6 +267,7 @@ function createScheduleView(root) {
     renderByDay(visible, saturdayRows, 6, 6);
     weekdaySchedule.hidden = !dayRows.rows.length;
     saturdaySchedule.hidden = !saturdayRows.rows.length;
+    renderMobileDay();
   }
 
   function renderGradeTable() {
@@ -259,6 +285,7 @@ function createScheduleView(root) {
 
   return ({ rows, title, updatedAt }) => {
     scheduleRows = rows;
+    selectedDay = rows.some(row => row.day === selectedDay) ? selectedDay : rows.find(row => row.day >= 1 && row.day <= 6)?.day ?? 1;
     heading.textContent = title === '11월 수업 시간표' ? '2026년 11월 수업 시간표' : title || '수업 시간표 보기';
     const previousGrade = gradeSelect.value;
     const grades = [...new Set(rows.flatMap(row => gradeLabels(row.grade)))].sort(compareGrades);

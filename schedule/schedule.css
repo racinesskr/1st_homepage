@@ -142,3 +142,19 @@ input,select{width:100%;min-width:0;border:1px solid #bdaeb4;border-radius:4px;p
   border-radius: 0;
 }
 
+.mobile-day-schedule { display: none; }
+.schedule-days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+.schedule-days .button { min-height: 44px; padding: 8px; font-size: 14px; }
+.schedule-days .button[aria-pressed="true"] { background: var(--red); color: white; }
+.mobile-day-table { min-width: 0; }
+.mobile-day-table th[scope="row"] { position: static; vertical-align: middle; }
+.mobile-day-table tr > :first-child { width: 70px; }
+.mobile-day-empty { margin: 0; padding: 12px 16px 20px; text-align: center; }
+
+@media (max-width: 650px) {
+  .day-tables > .weekday-schedule,
+  .day-tables > .saturday-schedule { display: none; }
+  .day-tables > .mobile-day-schedule { display: block; }
+  #schedule-months { flex-wrap: wrap; }
+}
+

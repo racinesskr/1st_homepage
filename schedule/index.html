@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/schedule/schedule.css">
   <link rel="stylesheet" href="/schedule/navigation.css">
   <title>시간표 | 와이즈만영재교육 하남센터</title>
-  <script src="/schedule/public.js?v=month-management" type="module"></script>
+  <script src="/schedule/public.js?v=mobile-day-picker" type="module"></script>
 <link rel="stylesheet" href="/assets/academy-footer.css"></head>
 <body>
   <header><div class="nav">
@@ -42,6 +42,22 @@
       <p id="schedule-status" class="status" role="status">시간표를 불러오는 중입니다.</p>
       <noscript><p>시간표를 보려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
       <div id="schedule-by-day" class="day-tables" hidden>
+        <section id="mobile-day-schedule" class="day-schedule mobile-day-schedule" aria-labelledby="mobile-day-heading">
+          <div id="schedule-days" class="schedule-days" role="group" aria-label="수업 요일 선택">
+            <button type="button" class="button secondary" data-day="1" aria-pressed="true" aria-controls="mobile-day-table">월요일</button>
+            <button type="button" class="button secondary" data-day="2" aria-pressed="false" aria-controls="mobile-day-table">화요일</button>
+            <button type="button" class="button secondary" data-day="3" aria-pressed="false" aria-controls="mobile-day-table">수요일</button>
+            <button type="button" class="button secondary" data-day="4" aria-pressed="false" aria-controls="mobile-day-table">목요일</button>
+            <button type="button" class="button secondary" data-day="5" aria-pressed="false" aria-controls="mobile-day-table">금요일</button>
+            <button type="button" class="button secondary" data-day="6" aria-pressed="false" aria-controls="mobile-day-table">토요일</button>
+          </div>
+          <h3 id="mobile-day-heading" class="day-schedule-heading">월요일 수업 시간표</h3>
+          <p id="mobile-day-empty" class="mobile-day-empty" role="status" hidden>선택한 요일에는 수업이 없습니다.</p>
+          <table id="mobile-day-table" class="mobile-day-table" aria-labelledby="mobile-day-heading">
+            <thead><tr><th scope="col">시작 시간</th><th scope="col">수업</th></tr></thead>
+            <tbody id="mobile-day-rows"></tbody>
+          </table>
+        </section>
         <section id="weekday-schedule" class="day-schedule weekday-schedule" aria-labelledby="weekday-heading">
           <h3 id="weekday-heading" class="day-schedule-heading">평일 수업 시간표</h3>
           <div class="table-scroll" role="region" aria-label="평일 시간표" tabindex="0">

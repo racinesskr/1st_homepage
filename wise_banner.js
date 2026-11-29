@@ -1,7 +1,18 @@
 (()=>{
   if(Date.now() >= Date.parse('2026-12-13T00:00:00+09:00')) return;
   if(document.getElementById('wise-floating-banner')) return;
-  const booking='https://m.booking.naver.com/booking/13/bizes/881516/items/5642743?area=pll&lang=ko&service-target=map-pc&startDate=2026-10-28&theme=place';
+  const booking='https://m.booking.naver.com/booking/13/bizes/881516/items/5642743';
+  const bookingSlot = document.querySelector('#enrollment-booking');
+  if (bookingSlot) {
+    const reservation = document.createElement('a');
+    reservation.className = 'button secondary';
+    reservation.href = booking;
+    reservation.target = '_blank';
+    reservation.rel = 'noopener noreferrer';
+    reservation.textContent = '무료 진단검사 예약 ↗';
+    bookingSlot.append(reservation);
+    return;
+  }
   const style=document.createElement('style');
   style.textContent=`
   #wise-floating-banner{position:fixed;z-index:9999;top:110px;right:18px;width:min(220px,calc((100dvh - 140px) * 0.3716));filter:drop-shadow(0 9px 17px rgba(69,33,0,.18));animation:wiseBeat 3.2s ease-in-out infinite;transform-origin:50% 50%;}
