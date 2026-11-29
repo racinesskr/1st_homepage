@@ -5,6 +5,26 @@ import { novemberRows, novemberTitle } from '../schedule/november-reference.js';
 import novemberSnapshot from '../schedule/november-2026.json' with { type: 'json' };
 import decemberSnapshot from '../schedule/december-2026.json' with { type: 'json' };
 
+const snapshots = { '2026-11': novemberSnapshot, '2026-12': decemberSnapshot };
+const validMonth = month => typeof month === 'string' && /^20\d{2}-(0[1-9]|1[0-2])$/.test(month);
+
+function publishedMonths(schedule) {
+  const months = { ...snapshots, ...schedule.months };
+  const legacy = schedule.title.match(/^(?:(20\d{2})년\s*)?(\d{1,2})월(?:\s|$)/);
+  if (schedule.updatedAt && !schedule.months && legacy) {
+    const month = (legacy[1] ?? '2026') + '-' + legacy[2].padStart(2, '0');
+    if (validMonth(month)) months[month] = { rows: schedule.rows, title: schedule.title, updatedAt: schedule.updatedAt };
+  }
+  return months;
+}
+
+function selectMonth(schedule, requestedMonth) {
+  const months = publishedMonths(schedule);
+  const availableMonths = Object.keys(months).sort().reverse();
+  const month = requestedMonth ?? availableMonths[0];
+  return { month, availableMonths, schedule: months[month] };
+}
+
 const pathname = 'schedule/weekly-current.json';
 const previousPathname = 'schedule/weekly.json';
 const credentialsPath = 'schedule/admin.json';
@@ -92,7 +112,7 @@ async function readSchedule(forWrite = false) {
     }
     if (latest && !latest.etag) throw new Error('Schedule Blob metadata has no write ETag');
   }
-  return { rows: data.rows, title: data.title ?? '', updatedAt: data.updatedAt,
+  return { rows: data.rows, title: data.title ?? '', updatedAt: data.updatedAt, months: data.months,
     version: hash(body).toString('hex'), writeEtag: metadata?.etag };
 }
 
@@ -148,22 +168,19 @@ async function monicaDirector(authorization) {
 async function handler(request) {
   const secret = process.env.SCHEDULE_ADMIN_SETUP_CODE ?? process.env.SCHEDULE_ADMIN_PASSWORD;
   const url = new URL(request.url);
+  const requestedMonth = url.searchParams.get('month');
   try {
+    if (requestedMonth !== null && !validMonth(requestedMonth)) {
+      return json({ error: '연도와 월을 확인해 주세요.' }, 400);
+    }
     if (request.method === 'GET' && !url.searchParams.has('edit')) {
-      const requestedMonth = url.searchParams.get('month');
-      const snapshots = { '2026-11': novemberSnapshot, '2026-12': decemberSnapshot };
-      if (requestedMonth !== null && !Object.hasOwn(snapshots, requestedMonth)) {
-        return json({ error: '지원하지 않는 시간표 월입니다.' }, 400);
-      }
-      const published = await readSchedule();
-      const publishedMonth = published.title.match(/^(?:2026년\s*)?(11|12)월(?:\s|$)/)?.[1];
-      const usePublished = requestedMonth === null ||
-        (published.updatedAt && requestedMonth === '2026-' + publishedMonth);
-      const { rows, title, updatedAt } = usePublished ? published : snapshots[requestedMonth];
+      const selected = selectMonth(await readSchedule(), requestedMonth);
+      if (!selected.schedule) return json({ error: '공개된 시간표가 없습니다.' }, 404);
+      const { rows, title, updatedAt } = selected.schedule;
       const publicRows = rows.map(({ day, start, end, subject, grade, name }) => ({
         day, start, end, subject, grade, name
       }));
-      return json({ rows: publicRows, title, updatedAt });
+      return json({ rows: publicRows, title, updatedAt, month: selected.month, availableMonths: selected.availableMonths });
     }
 
     if (request.method !== 'GET' && request.method !== 'POST' && request.method !== 'PUT') {
@@ -189,15 +206,16 @@ async function handler(request) {
       }
     }
     if (request.method === 'GET') {
-      const { rows, title, updatedAt, version } = await readSchedule();
-      return json({ rows, title, updatedAt, version });
+      const current = await readSchedule();
+      const { month, availableMonths, schedule } = selectMonth(current, requestedMonth);
+      return json({ ...(schedule ?? { rows: [], title: '' }), month, availableMonths, version: current.version });
     }
     if (request.method !== 'PUT') return json({ error: '지원하지 않는 요청입니다.' }, 405);
 
     const data = await requestJson(request, 100_000);
     const rows = cleanRows(data?.rows);
     const title = data?.title ?? '';
-    if (!rows || typeof title !== 'string' || title.length > 60 ||
+    if (!rows || !validMonth(data?.month) || typeof title !== 'string' || !title.trim() || title.length > 60 ||
         (data.version !== null && typeof data.version !== 'string')) {
       return json({ error: '입력 내용을 확인해 주세요. 종료 시간은 시작 시간 이후여야 합니다.' }, 400);
     }
@@ -207,7 +225,9 @@ async function handler(request) {
     }
     const updatedAt = new Date().toISOString();
     const schedule = { rows, title: title.trim(), updatedAt };
-    const body = JSON.stringify(schedule);
+    const months = { ...publishedMonths(current), [data.month]: schedule };
+    const availableMonths = Object.keys(months).sort().reverse();
+    const body = JSON.stringify({ ...months[availableMonths[0]], months });
     await put(pathname, body, {
       access: 'private',
       contentType: 'application/json',
@@ -215,7 +235,7 @@ async function handler(request) {
       allowOverwrite: Boolean(current.writeEtag),
       ...(current.writeEtag ? { ifMatch: current.writeEtag } : {})
     });
-    return json({ ...schedule, version: hash(body).toString('hex') });
+    return json({ ...schedule, month: data.month, availableMonths, version: hash(body).toString('hex') });
   } catch (error) {
     if (error instanceof BlobPreconditionFailedError || /already exists/i.test(error?.message ?? '')) {
       return json({ error: '다른 곳에서 먼저 공개했습니다. 현재 공개본을 다시 불러와 주세요.' }, 409);
@@ -225,4 +245,3 @@ async function handler(request) {
 }
 
 export default { fetch: handler };
-

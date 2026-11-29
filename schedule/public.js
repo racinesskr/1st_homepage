@@ -283,12 +283,22 @@ const renderSchedule = createScheduleView(document);
 
 async function loadSchedule() {
   const requestedMonth = new URLSearchParams(window.location.search).get('month');
-  const month = requestedMonth === '2026-11' ? requestedMonth : '2026-12';
-  document.querySelector(`[data-month="${month}"]`).setAttribute('aria-current', 'page');
-  const response = await fetch('/api/schedule?month=' + month, { cache: 'no-store' });
+  const query = requestedMonth ? '?month=' + encodeURIComponent(requestedMonth) : '';
+  const response = await fetch('/api/schedule' + query, { cache: 'no-store' });
   if (!response.ok) throw new Error('Schedule unavailable');
   const schedule = await response.json();
-  if (month === '2026-12') {
+  const nav = document.querySelector('#schedule-months');
+  for (const month of schedule.availableMonths) {
+    const link = document.createElement('a');
+    link.className = 'button secondary';
+    link.dataset.month = month;
+    link.href = '?month=' + month;
+    link.textContent = `${month.slice(0, 4)}년 ${Number(month.slice(5))}월 시간표`;
+    if (month === schedule.month) link.setAttribute('aria-current', 'page');
+    nav.append(link);
+  }
+  nav.hidden = false;
+  if (schedule.month === '2026-12') {
     schedule.rows = schedule.rows.map(row => ({
       ...row,
       end: '',

@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/schedule/schedule.css">
   <link rel="stylesheet" href="/schedule/navigation.css">
   <title>시간표 | 와이즈만영재교육 하남센터</title>
-  <script src="/schedule/public.js?v=monthly-2026-start-times" type="module"></script>
+  <script src="/schedule/public.js?v=month-management" type="module"></script>
 <link rel="stylesheet" href="/assets/academy-footer.css"></head>
 <body>
   <header><div class="nav">
@@ -27,10 +27,7 @@
       <p>요일이나 학년을 기준으로 과학·수학 수업을 찾아보세요.</p>
     </div></div>
     <section class="wrap schedule-main" aria-labelledby="schedule-heading">
-      <nav class="schedule-views" aria-label="시간표 월 선택">
-        <a class="button secondary" data-month="2026-11" href="?month=2026-11">11월 시간표</a>
-        <a class="button secondary" data-month="2026-12" href="?month=2026-12">12월 시간표</a>
-      </nav>
+      <nav id="schedule-months" class="schedule-views" aria-label="시간표 월 선택" hidden></nav>
       <div class="toolbar"><h2 id="schedule-heading">수업 시간표 보기</h2><span id="updated" class="muted"></span></div>
       <div id="schedule-views" class="schedule-views" role="group" aria-label="시간표 보기 방식" hidden>
         <button type="button" class="button secondary" data-schedule-view="day" aria-pressed="true" aria-controls="schedule-by-day">요일별</button>

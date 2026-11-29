@@ -1,5 +1,3 @@
-import { novemberRows, novemberTitle } from '/schedule/november-reference.js';
-
 const login = document.querySelector('#login');
 const setup = document.querySelector('#setup');
 const editor = document.querySelector('#editor');
@@ -36,7 +34,14 @@ let version;
 let dirty = false;
 const draftKey = 'hawhy.schedule.draft';
 const draftStatus = document.querySelector('#draft-status');
+const publishedMonth = document.querySelector('#published-month');
+const newMonth = document.querySelector('#new-month');
+let month;
+let availableMonths = [];
 let draftSaved = false;
+
+const monthLabel = value => `${value.slice(0, 4)}년 ${Number(value.slice(5))}월`;
+const editQuery = value => value ? '?edit&month=' + encodeURIComponent(value) : '?edit';
 
 function readDraft() {
   try {
@@ -55,7 +60,7 @@ function editorData() {
     const values = Object.fromEntries(fields.map(field => [field, row.querySelector(`[name="${field}"]`).value]));
     return { ...values, day: Number(values.day), teacher: row.dataset.teacher || '' };
   });
-  return { rows: classes, title: editor.elements.scheduleTitle.value, version };
+  return { rows: classes, title: editor.elements.scheduleTitle.value, version, month };
 }
 
 function saveDraft() {
@@ -124,6 +129,11 @@ function addRow(values) {
 
 function show(data) {
   version = data.version;
+  month = data.month;
+  availableMonths = data.availableMonths ?? availableMonths;
+  publishedMonth.replaceChildren(new Option('공개 전', ''), ...availableMonths.map(value => new Option(monthLabel(value), value)));
+  publishedMonth.value = availableMonths.includes(month) ? month : '';
+  document.querySelector('#editing-month').textContent = monthLabel(month) + ' 시간표 편집 중';
   editor.elements.scheduleTitle.value = data.title ?? '';
   rows.replaceChildren();
   data.rows.forEach(addRow);
@@ -133,7 +143,7 @@ function show(data) {
 
 function restoreEditor(published) {
   const draft = readDraft();
-  show(draft ?? published);
+  show(draft ? { ...published, ...draft, month: draft.month ?? published.month } : published);
   if (draft) {
     dirty = true;
     draftSaved = true;
@@ -209,19 +219,42 @@ add.addEventListener('click', () => {
   addRow();
   saveDraft();
 });
-editor.addEventListener('input', saveDraft);
+editor.addEventListener('input', event => {
+  if (event.target !== publishedMonth && event.target !== newMonth) saveDraft();
+});
 
-document.querySelector('#import-november').addEventListener('click', () => {
-  if ((rows.children.length || dirty) && !confirm('편집 화면을 11월 시간표로 바꿀까요? 공개본은 공개 버튼을 눌러야 바뀝니다.')) return;
-  show({ rows: novemberRows, title: novemberTitle, version });
-  saveDraft();
-  report(`11월 시간표의 수업 ${novemberRows.length}개를 불러왔습니다. 확인 후 공개해 주세요.`);
+publishedMonth.addEventListener('change', () => {
+  const target = publishedMonth.value;
+  publishedMonth.value = availableMonths.includes(month) ? month : '';
+  if (!target || target === month || (dirty && !confirm('현재 초안을 지우고 선택한 공개 월을 열까요?'))) return;
+  run(editor, async () => {
+    show(await request('GET', undefined, editQuery(target)));
+    clearDraft();
+    report('선택한 월의 공개본을 불러왔습니다.');
+  });
+});
+
+document.querySelector('#copy-month').addEventListener('click', () => {
+  const target = newMonth.value;
+  if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(target)) return report('새 시간표의 연도와 월을 선택해 주세요.', true);
+  if (availableMonths.includes(target)) return report('이미 공개된 월입니다. 공개 월 목록에서 선택해 주세요.', true);
+  const source = availableMonths.find(value => value < target);
+  if (!source) return report('선택한 월보다 이전에 공개된 시간표가 없습니다.', true);
+  if (dirty && !confirm('현재 초안을 지우고 새 월의 초안을 만들까요?')) return;
+  run(editor, async () => {
+    const data = await request('GET', undefined, editQuery(source));
+    if (data.availableMonths.includes(target)) return report('이미 공개된 월입니다. 공개본을 다시 불러와 주세요.', true);
+    show({ ...data, month: target, title: monthLabel(target) + ' 수업 시간표' });
+    saveDraft();
+    report(monthLabel(source) + ' 공개본을 복사했습니다.');
+  });
 });
 
 document.querySelector('#reload').addEventListener('click', () => {
   if (dirty && !confirm('작성 중인 내용이 사라집니다. 현재 공개본을 다시 불러올까요?')) return;
   run(editor, async () => {
-    show(await request('GET', undefined, '?edit'));
+    const data = await request('GET', undefined, editQuery(month));
+    show({ ...data, title: data.title || monthLabel(data.month) + ' 수업 시간표' });
     clearDraft();
     report('현재 공개본을 불러왔습니다.');
   });
